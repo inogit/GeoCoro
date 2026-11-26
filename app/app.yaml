@@ -1,0 +1,5 @@
+name: GeoCoro
+description: 世界の地震を13×8のLEDマトリクスに波紋で映す
+icon: "🌏"
+bricks:
+  - arduino:web_ui

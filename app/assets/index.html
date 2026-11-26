@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GeoCoro</title>
+<style>
+:root {
+  --bg: #E8EDF1; --ink: #14202A; --muted: #586874; --rule: #C9D3DB; --accent: #1D5FD1;
+  --pcb: #0E2033; --pcb-edge: #1C3854; --card: #F4F7F9;
+  --hl-max: #FFEFB8; --hl-max-ink: #6B4E00; --hl-jp: #D6E8FF; --hl-jp-ink: #123E78;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D141A; --ink: #E2E9EF; --muted: #8D9BA7; --rule: #22303B; --accent: #72AEFF;
+    --pcb: #0B1C2C; --pcb-edge: #22405E; --card: #121C24;
+    --hl-max: #4D3D0E; --hl-max-ink: #FFE08A; --hl-jp: #16365C; --hl-jp-ink: #A9CCFF;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 18px 48px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.02em; line-height: 1.2; }
+.now { font-size: 1rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+#status { color: var(--muted); font-size: 0.9rem; }
+.board { margin-top: 18px; padding: clamp(12px, 3vw, 24px); background: var(--pcb);
+  border: 1px solid var(--pcb-edge); border-radius: 18px; }
+canvas { display: block; width: 100%; height: auto; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+#shoot { border-color: #C42F1C; color: #C42F1C; }
+.under { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.legend { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82rem; color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; cursor: default; }
+.legend li:hover { background: none; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; background: rgb(var(--c)); box-shadow: 0 0 6px rgba(var(--c), .8); outline: 1px solid rgba(0,0,0,.25); }
+.stats { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+button { font: inherit; font-size: 0.9rem; padding: 7px 18px; border-radius: 999px;
+  border: 1px solid var(--ink); background: none; color: var(--ink); cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, a:focus-visible, li:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; margin-top: 28px; }
+h2 { font-size: 1rem; margin: 0 0 10px; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; }
+.card .mag { font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.card .mag .scale { font-size: 1.9rem; margin-left: 0.6em; color: var(--hl-jp-ink); white-space: nowrap; }
+.card .mag .scale.none { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+.card .place { font-size: 1.05rem; margin: 10px 0 6px; overflow-wrap: anywhere; }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0 14px; font-size: 0.92rem; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.card a { color: var(--accent); }
+.card .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.card .empty { color: var(--muted); }
+.card.pick { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.card.pick:hover { border-color: var(--accent); }
+.card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.listhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.listhead h2 { margin: 0; }
+.listhead label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; user-select: none; }
+.listhead input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); margin: 0; }
+#list .empty { color: var(--muted); padding: 12px 6px; border-top: 1px solid var(--rule); cursor: default; display: block; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 10px; align-items: baseline;
+  padding: 9px 6px; border-top: 1px solid var(--rule); cursor: pointer; border-radius: 6px; }
+li:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+li.top { background: var(--hl-max); }
+li.jp { background: var(--hl-jp); }
+li.top.jp { background: linear-gradient(90deg, var(--hl-max) 50%, var(--hl-jp)); }
+li.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 0 7px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+.badge.top { background: var(--hl-max-ink); color: var(--hl-max); }
+.badge.jp { background: var(--hl-jp-ink); color: var(--hl-jp); }
+.card + h2 { margin-top: 22px; }
+.card.jpcard { border-color: color-mix(in srgb, var(--hl-jp-ink) 45%, var(--rule)); }
+li .m { font-weight: 700; font-variant-numeric: tabular-nums; }
+li .p { font-size: 0.92rem; overflow-wrap: anywhere; }
+.sc { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 0 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; border: 1px solid var(--hl-jp-ink); color: var(--hl-jp-ink); }
+#list { max-height: 78vh; overflow-y: auto; }
+li .t { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+li.new .t::before { content: "新"; font-size: 0.72rem; font-weight: 700; margin-right: 6px; color: var(--accent); }
+footer { margin-top: 32px; color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 720px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>GeoCoro</h1>
+      <div class="now" id="now"></div>
+    </div>
+    <div id="status">接続中…</div>
+  </header>
+
+  <div class="board"><canvas id="map" width="1280" height="640" aria-label="世界地図と過去24時間の地震"></canvas></div>
+  <div class="under">
+    <div>
+      <ul class="legend" aria-label="点の色の意味">
+        <li><i style="--c:255,80,60"></i>M6以上</li>
+        <li><i style="--c:255,150,50"></i>M5〜</li>
+        <li><i style="--c:250,205,70"></i>M4.5〜</li>
+        <li><i style="--c:255,238,190"></i>M4.5未満</li>
+        <li class="note">明るいほど新しい・点滅は1時間以内</li>
+      </ul>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="btns">
+      <button id="shoot" type="button" hidden>撮影シナリオ</button>
+      <button id="replay" type="button">過去24時間を再生</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>日本で最大震度の地震</h2>
+      <div class="card jpcard" id="jpcard"><p class="empty">まだデータがありません。</p></div>
+      <h2 id="cardTitle">最大の地震</h2>
+      <div class="card" id="card"><p class="empty">まだデータがありません。</p></div>
+    </section>
+    <section>
+      <div class="listhead">
+        <h2 id="listTitle">過去24時間</h2>
+        <label><input type="checkbox" id="jpOnly"> 日本のみ</label>
+      </div>
+      <ul id="list"></ul>
+    </section>
+  </div>
+
+  <footer>データ：欧州地中海地震学センター（EMSC）、気象庁（P2P地震情報経由）、米国地質調査所（USGS）。数分の遅れがあります。防災の用途には使えません。再生ボタンは、M4以上と日本の地震を流します。</footer>
+</main>
+
+<script src="libs/socket.io.min.js"></script>
+<script>
+// ---- 地図(ボードと同じ投影。13×8 を 64×32 に拡大) ----
+const W = 64, H = 32, BW = 13, BH = 8;
+const LON_C = 140, LAT_N = 76, LAT_S = -60;
+const MASK = "11110000000000000000001111111100100000000000000001111111100001111110000000111100111111111111111111111110001111111111111111100111100100000111111111111111111111111111111110111111111111111011001100000000111111111111111111111111111111000011111111111110011000110000001001011111111111111111111100010000000100011111111101110000000001111111111111111111111111110001000000000000111111111111100000000001111111111111111111111111000000000000000001111111111101000000001111111011111111111111111010000000000000000111111111110000000001100011111111111111111111000000000000000000011111111100000000000011100011111111111111111001000000000000000001111111110000000000011111111111111111111111100000000000000000000011111110000000000001111111111111111111111110000000000000000000000111000000000000001111111111111101111111110000000000000000000000001100000000000000111111111111100011001100000000000000000000000000111100000000000011111111111100001100111000000000000000000000000000110000000000001111111111110000100001000000000000000000000000000000111100000000011111111111000000000000000000000000000000000000000001111100000000000111111000000000111100000000000000000000000000000111110000000000011111100000000001011001100000000000000000000000011111111000000001111100000000000000000111000000000000000000000001111111100000000111110000000000000000000000000000000000000000000111111100000000011111010000000000000111100000000000000000000000001111110000000001111101000000000000111111000000000000000000000000111111000000000111100100000000000111111100000000000000000000000011111000000000001110000000000000011111111000000000000000000000001111100000000000110000000000000001111111000000000000000000000000111100000000000000000000000000000000001100000000000000000000000011100000000000000000000000000000000000000000000000000000000000001100000000000000000000000000000000000000000100000000000000000000110000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000";
+const toBoard = (lon, lat) => [((((lon - (LON_C - 180)) % 360) + 360) % 360) / (360 / BW),
+                               (LAT_N - lat) / ((LAT_N - LAT_S) / BH)];
+
+let events = [], selected = null, ripples = [], seenLive = new Set();
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+let cell = 20;
+
+function resize() {
+  const w = cv.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+  cell = w / W; cv.width = Math.round(w * dpr); cv.height = Math.round(cell * H * dpr);
+  cv.style.height = cell * H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize);
+
+const magColor = m => m >= 6 ? [255, 80, 60] : m >= 5 ? [255, 150, 50] : m >= 4.5 ? [250, 205, 70] : [255, 238, 190];
+
+function addRipple(e) {
+  const [x, y] = toBoard(e.lon, e.lat), m = e.mag;
+  ripples.push({ x, y, t0: performance.now() / 1000,
+    R: 0.8 + (m - 2.5) * 0.75, life: 1.4 + (m - 2.5) * 0.55,
+    amp: Math.min(1, Math.max(0.6, 0.6 + (m - 2.5) * 0.2)) });
+}
+
+function frame() {
+  const now = performance.now() / 1000, w = cell * W, h = cell * H;
+  ripples = ripples.filter(r => now - r.t0 < r.life);
+  ctx.clearRect(0, 0, w, h);
+  const s = cell * 0.42;
+  // 地震の点(色付き)を先に位置で引けるように
+  const marks = new Map();
+  const tNow = Date.now();
+  for (const e of events) {
+    const [bx, by] = toBoard(e.lon, e.lat);
+    const c = Math.min(W - 1, Math.floor(bx / BW * W)), r = Math.min(H - 1, Math.max(0, Math.floor(by / BH * H)));
+    const age = (tNow - e.t) / 86400000;                    // 0(今)〜1(24時間前)
+    const k = Math.max(0.25, 1 - age * 0.7) * (e.mag >= 4.5 ? 1 : 0.6);
+    for (const [dc, dr, f] of [[0,0,1],[1,0,.35],[-1,0,.35],[0,1,.35],[0,-1,.35]]) {
+      const cc = (c + dc + W) % W, rr = r + dr;
+      if (rr < 0 || rr >= H) continue;
+      const key = rr * W + cc, kk = k * f, prev = marks.get(key);
+      if (!prev || prev.k < kk) marks.set(key, { mag: e.mag, k: kk, center: f === 1, fresh: isFresh(e) });
+    }
+  }
+  let selCR = null;
+  if (selected) { const [bx, by] = toBoard(selected.lon, selected.lat); selCR = [bx / BW * W, by / BH * H]; }
+
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const i = r * W + c, cx = (c + 0.5) * cell, cy = (r + 0.5) * cell;
+    let v = MASK[i] === "1" ? 0.13 : 0;                     // 陸
+    const bx = (c + 0.5) * BW / W, by = (r + 0.5) * BH / H;  // ボード座標
+    for (const rp of ripples) {
+      const age = now - rp.t0, p = age / rp.life;
+      const rad = rp.R * (1 - (1 - p) ** 2), amp = rp.amp * (1 - p);
+      let dx = Math.abs(bx - rp.x); dx = Math.min(dx, BW - dx);
+      const d = Math.hypot(dx, by - rp.y);
+      let a = amp * Math.exp(-((d - rad) ** 2) / 0.12);
+      if (age < 0.3) a = Math.max(a, (1 - age / 0.3) * Math.exp(-(d * d) / 0.1));
+      v += a;
+    }
+    v = Math.min(1, v);
+    let col = [110 + 120 * v | 0, 165 + 80 * v | 0, 255];
+    let alpha = v > 0 ? 0.25 + 0.75 * v : 0;
+    const mk = marks.get(i);
+    if (mk) {
+      const mc = magColor(mk.mag);
+      const pulse = mk.fresh ? 0.55 + 0.45 * Math.sin(now * 2.2) : 1;   // 直近1時間だけ明滅
+      col = mc; alpha = Math.max(alpha, mk.k * pulse);
+    }
+    if (selCR) {
+      let dx = Math.abs(c + 0.5 - selCR[0]); dx = Math.min(dx, W - dx);
+      const d = Math.hypot(dx, r + 0.5 - selCR[1]);
+      const ring = Math.exp(-((d - (1.5 + (now * 3) % 5)) ** 2) / 0.6) * 0.8;
+      if (ring > alpha) { col = magColor(selected.mag); alpha = ring; }
+    }
+    if (alpha > 0.02) {
+      if (alpha > 0.3 || (mk && mk.center)) {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cell * (mk && mk.center ? 1.8 : 0.9));
+        g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.35 * alpha})`);
+        g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+        ctx.fillStyle = g; ctx.fillRect(cx - cell, cy - cell, cell * 2, cell * 2);
+      }
+      ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+    } else ctx.fillStyle = "rgba(40,72,104,0.45)";
+    ctx.beginPath(); ctx.roundRect(cx - s / 2, cy - s / 2, s, s, s * 0.2); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- 現在時刻 (YYYY/MM/DD HH:MM、日本時間) ----
+const nowFmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+function tickClock() {
+  const p = Object.fromEntries(nowFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
+  document.getElementById("now").textContent = `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// ---- 一覧と詳細 ----
+const isJapan = e => e.jp || /Japan/i.test(e.place || "");
+// 気象庁の最大震度(P2P地震情報の値) → 表記
+const SCALE = { 10: "1", 20: "2", 30: "3", 40: "4", 45: "5弱", 50: "5強", 55: "6弱", 60: "6強", 70: "7" };
+const scaleText = e => e.scale && SCALE[e.scale] ? "震度" + SCALE[e.scale] : "";
+// 日本で最大: 震度が大きい順、同じなら規模、さらに新しい方
+const biggestJp = arr => arr.reduce((a, b) => {
+  if (!a) return b;
+  const ka = [a.scale || 0, a.mag, a.t], kb = [b.scale || 0, b.mag, b.t];
+  for (let i = 0; i < 3; i++) if (kb[i] !== ka[i]) return kb[i] > ka[i] ? b : a;
+  return a;
+}, null);
+const FRESH_MS = 60 * 60 * 1000;                       // 直近1時間は「新しい地震」
+const isFresh = e => Date.now() - e.t < FRESH_MS;
+// 最大の地震(同じ規模なら新しい方)
+const biggest = arr => arr.reduce((a, b) => (!a || b.mag > a.mag || (b.mag === a.mag && b.t > a.t)) ? b : a, null);
+const fmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtFull = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+function render() {
+  const list = document.getElementById("list");
+  const sorted = [...events].sort((a, b) => b.t - a.t);
+  const big = biggest(events), bigJp = biggestJp(events.filter(isJapan));
+  const shown = jpOnly.checked ? sorted.filter(isJapan) : sorted;
+  document.getElementById("listTitle").textContent = jpOnly.checked ? `過去24時間・日本（${shown.length}件）` : "過去24時間";
+  list.innerHTML = "";
+  if (!shown.length && events.length) list.innerHTML = '<li class="empty">過去24時間、日本の地震の記録はありません。</li>';
+  for (const e of shown) {
+    const li = document.createElement("li");
+    li.tabIndex = 0;
+    const isTop = big && e.id === big.id, isJp = bigJp && e.id === bigJp.id;
+    if (isTop) li.classList.add("top");
+    if (isJp) li.classList.add("jp");
+    if (selected && selected.id === e.id) li.classList.add("sel");
+    if (isFresh(e)) li.classList.add("new");
+    const badges = (isTop ? '<span class="badge top">最大</span>' : "") + (isJp ? '<span class="badge jp">日本で最大</span>' : "");
+    const sc = scaleText(e) ? `<span class="sc">${scaleText(e)}</span>` : "";
+    li.innerHTML = `<span class="m">M${e.mag.toFixed(1)}</span><span class="p">${badges}${esc(e.place)}${sc}</span><span class="t">${fmt.format(new Date(e.t))}</span>`;
+    li.onclick = li.onkeydown = ev => { if (ev.type === "keydown" && ev.key !== "Enter") return; select(e); };
+    list.appendChild(li);
+  }
+  document.getElementById("stats").textContent = events.length
+    ? `過去24時間に${events.length}件。最大はM${big.mag.toFixed(1)}（${big.place}）。` : "";
+  // 下のカード: 一覧で選んだ地震があればそれ、なければ最大の地震(カードで選んだ場合も最大の地震のまま)
+  const fromList = selected && selected.id !== (big && big.id) && selected.id !== (bigJp && bigJp.id);
+  const lower = fromList ? selected : big;
+  renderCard(document.getElementById("card"), lower);
+  document.getElementById("cardTitle").textContent = fromList ? "選んだ地震" : "最大の地震";
+  renderCard(document.getElementById("jpcard"), bigJp,
+    events.length ? "過去24時間、日本の地震の記録はありません。" : "まだデータがありません。");
+  cardTarget.card = lower; cardTarget.jpcard = bigJp;
+  for (const id of ["card", "jpcard"]) {
+    const el = document.getElementById(id), e = cardTarget[id];
+    el.classList.toggle("pick", !!e);
+    el.classList.toggle("on", !!(e && selected && selected.id === e.id));
+    el.tabIndex = e ? 0 : -1;
+    el.setAttribute("role", e ? "button" : "");
+    el.setAttribute("aria-pressed", e && selected && selected.id === e.id ? "true" : "false");
+  }
+}
+
+// カードの数字の色。明るい背景では濃い色に
+const darkMode = matchMedia("(prefers-color-scheme: dark)");
+const magText = m => darkMode.matches ? `rgb(${magColor(m).join(",")})`
+  : m >= 6 ? "#C42F1C" : m >= 5 ? "#C2601A" : m >= 4.5 ? "#9C7408" : "#5A6B78";
+
+// 詳細ページへのリンク。日本の地震は気象庁の地震情報、ほかに EMSC/USGS の個別ページがあればそれも
+const JMA_URL = "https://www.jma.go.jp/bosai/map.html#contents=earthquake_map";
+function detailLinks(e) {
+  const a = (url, name) => `<a href="${esc(url)}" target="_blank" rel="noopener">${name}で詳しく見る</a>`;
+  const out = [];
+  if (isJapan(e)) out.push(a(JMA_URL, "気象庁"));
+  if (e.url) out.push(a(e.url, /usgs\.gov/.test(e.url) ? "USGS" : "EMSC"));
+  return out.join("");
+}
+
+function renderCard(card, e, emptyText = "まだデータがありません。") {
+  if (!e) { card.innerHTML = `<p class="empty">${emptyText}</p>`; return; }
+  card.innerHTML = `
+    <div class="mag" style="color: ${magText(e.mag)}">M${e.mag.toFixed(1)}${scaleText(e) ? `<span class="scale">${scaleText(e)}</span>` : (isJapan(e) ? '<span class="scale none">震度の発表なし</span>' : "")}</div>
+    <div class="place">${esc(e.place)}</div>
+    <dl>
+      <dt>発生</dt><dd>${fmtFull.format(new Date(e.t))}（日本時間）</dd>
+      <dt>深さ</dt><dd>${e.depth != null ? e.depth.toFixed(0) + " km" : "不明"}</dd>
+      <dt>震源</dt><dd>${e.lat.toFixed(2)}°, ${e.lon.toFixed(2)}°</dd>
+      <dt>出典</dt><dd>${esc((e.srcs || []).join("・"))}</dd>
+    </dl>
+    <div class="links">${detailLinks(e)}</div>`;
+}
+
+function select(e) { selected = (selected && selected.id === e.id) ? null : e; if (selected) addRipple(e); render(); }
+
+// カードを押すと、その地震を地図上で同心円表示(もう一度押すと解除)
+const cardTarget = { card: null, jpcard: null };
+for (const id of ["card", "jpcard"]) {
+  const el = document.getElementById(id);
+  const act = ev => {
+    if (ev.target.closest("a")) return;                         // 「詳しく見る」のリンクはそのまま開く
+    if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+    if (ev.type === "keydown") ev.preventDefault();
+    if (cardTarget[id]) select(cardTarget[id]);
+  };
+  el.addEventListener("click", act); el.addEventListener("keydown", act);
+}
+
+// 一覧の「日本のみ」。選んだ状態はこのブラウザに覚えておく
+const jpOnly = document.getElementById("jpOnly");
+try { jpOnly.checked = localStorage.getItem("geocoro.jpOnly") === "1"; } catch (e) {}
+jpOnly.addEventListener("change", () => {
+  try { localStorage.setItem("geocoro.jpOnly", jpOnly.checked ? "1" : "0"); } catch (e) {}
+  render();
+});
+
+// ---- データ ----
+const statusEl = document.getElementById("status");
+let fetched = 0;
+async function loadEvents() {
+  try {
+    const d = await (await fetch("/events")).json();
+    events = d.events || []; fetched = d.fetched || 0; srcErrors = Object.keys(d.errors || {});
+    if (selected) selected = events.find(e => e.id === selected.id) || null;
+    render(); updateStatus(d.replaying);
+  } catch (e) { statusEl.textContent = "履歴を取得できませんでした。"; }
+}
+let srcErrors = [];
+const SRC_NAME = { emsc: "EMSC", p2p: "気象庁", usgs: "USGS" };
+function updateStatus(replaying) {
+  if (shooting) return;
+  const warn = srcErrors.length ? `　※${srcErrors.map(k => SRC_NAME[k] || k).join("・")}を取得できていません` : "";
+  statusEl.textContent = (replaying ? "過去24時間を再生中"
+    : fetched ? `監視中（最終取得 ${fmt.format(new Date(fetched))}）` : "監視中") + warn;
+}
+
+const socket = io();
+socket.on("connect", loadEvents);
+socket.on("replay", d => {
+  updateStatus(true);
+  setTimeout(loadEvents, ((d && d.seconds) || 60) * 1000 + 2000);   // 再生が終わったら監視中に戻す
+});
+socket.on("quake", d => {
+  addRipple(d);
+  if (!d.replay) {
+    seenLive.add(d.id);
+    if (!events.some(e => e.id === d.id)) events.push(d);
+    render();
+  }
+});
+
+// 撮影シナリオ: URL の末尾に ?shoot を付けて開いたときだけボタンを出す
+const shootBtn = document.getElementById("shoot");
+let shooting = false;
+if (new URLSearchParams(location.search).has("shoot")) shootBtn.hidden = false;
+shootBtn.onclick = async () => {
+  shootBtn.disabled = true;
+  try {
+    const d = await (await fetch("/shoot", { method: "POST" })).json();
+    if (!d.ok) { statusEl.textContent = d.error || "開始できませんでした"; shootBtn.disabled = false; }
+  } catch (e) { shootBtn.disabled = false; }
+};
+socket.on("shoot", d => {
+  shooting = d.phase === "start";
+  shootBtn.disabled = shooting;
+  if (shooting) statusEl.textContent = `撮影シナリオ実行中（M${d.mag.toFixed(1)} ${d.place}）`;
+  else loadEvents();
+});
+
+document.getElementById("replay").onclick = async ev => {
+  const b = ev.currentTarget; b.disabled = true;
+  try { await fetch("/replay", { method: "POST" }); } catch (e) {}
+  setTimeout(() => { b.disabled = false; loadEvents(); }, 62000);
+};
+
+resize(); requestAnimationFrame(frame);
+setInterval(loadEvents, 60000);
+</script>
+</body>
+</html>
