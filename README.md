@@ -291,7 +291,18 @@ exit                                                    # PCに戻る
 
 `systemctl` はUNO Q（Linux）のコマンドなので、Macで実行すると `command not found` になります。
 
-これで `http://geocoro.local:7000/` が開けるようになります。直るまでの間は `http://192.168.x.x:7000/` でも開けます。
+再起動のあと、名前が元に戻ったかを確かめます（UNO Qの中で、`exit` の前に実行）。
+
+```bash
+systemctl status avahi-daemon --no-pager | grep "Host name"
+```
+
+| 表示 | 使うアドレス |
+|---|---|
+| `Host name is geocoro.local.` | 元に戻りました。`http://geocoro.local:7000/` |
+| `Host name conflict, retrying with geocoro-2` など | 名前が変わったままです。`http://geocoro-2.local:7000/`（表示された名前）か、`http://192.168.x.x:7000/`（IPアドレス） |
+
+IPアドレスなら、名前の状態にかかわらずいつでも開けます。
 
 **IPアドレスを控えていなかった場合**は、次のどれかで探します。
 
