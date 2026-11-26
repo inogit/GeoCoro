@@ -24,6 +24,21 @@ Web画面の動き：[images/web_demo.mp4](images/web_demo.mp4)
 
 ---
 
+## パーツリスト
+
+| 部品 | 数 | 備考 |
+|---|---|---|
+| [Arduino UNO Q](https://www.switch-science.com/search?q=UNO+Q) | 1 | 2GB版で動作 |
+| USB-Cケーブル | 1 | 平形の角度付き（作例：cablecc 65W スリム）か、L字。ケースの台座はケーブルに合わせて選ぶ |
+| USB-C電源 | 1 | 5V 3A 以上推奨 |
+| M3×18 皿ネジ | 4 | ケースを使う場合。M3×20でも可 |
+| ゴム足 φ10 | 4 | ケースを使う場合 |
+| フィラメント | — | ケース：黒・白のPLA（QRと右側パネルは2色）。陸地パネル：透明（作例は透明PETG） |
+
+3Dプリンタがない場合は、`paper/` のPDF（紙の拡散板とQR）を使い、基板だけでも動かせます。必要なのは UNO Q とケーブル、電源だけです。
+
+---
+
 ## 構成（デュアルブレイン）
 
 | | 担当 | やること |
@@ -259,12 +274,22 @@ LED1・2はLinux側、LED3・4はMCU側が点灯させます。LED2は本来Wi-F
 
 ボードは動いていて、名前（`geocoro.local`）の応答だけが止まっている状態です。再起動を繰り返したときなどに起きることがあります。セットアップの手順7で控えたIPアドレスで入り、名前の応答を担うサービス（avahi）を再起動します。
 
+**PC（Macのターミナル）で実行**
+
 ```bash
-ping -c 3 192.168.x.x                                   # 控えたIPアドレス。応答があればボードはWi-Fiにつながっている
-ssh arduino@192.168.x.x
-systemctl status avahi-daemon --no-pager | head -5      # 状態の確認
-sudo systemctl restart avahi-daemon                     # 再起動
+ping -c 3 192.168.x.x      # 控えたIPアドレス。応答があればボードはWi-Fiにつながっている
+ssh arduino@192.168.x.x    # UNO Qにログインする（パスワードはUNO Qの初期設定で決めたもの）
 ```
+
+**ログインしたUNO Qの中で実行**
+
+```bash
+systemctl status avahi-daemon --no-pager | head -5      # 状態の確認
+sudo systemctl restart avahi-daemon                     # 再起動（パスワードはUNO Qのもの）
+exit                                                    # PCに戻る
+```
+
+`systemctl` はUNO Q（Linux）のコマンドなので、Macで実行すると `command not found` になります。
 
 これで `http://geocoro.local:7000/` が開けるようになります。直るまでの間は `http://192.168.x.x:7000/` でも開けます。
 
