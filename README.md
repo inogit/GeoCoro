@@ -10,7 +10,7 @@
 
 ![GeoCoro](images/geocoro_red.jpg)
 
-| 監視中（緑） | 地震を検知（赤） | デモ再生（青） |
+| 監視中（緑） | 地震を検知（赤） | 過去24時間の地震再生（青） |
 |---|---|---|
 | ![](images/geocoro_green.jpg) | ![](images/geocoro_red.jpg) | ![](images/geocoro_blue.jpg) |
 
@@ -21,7 +21,7 @@
 Web画面の動き：[images/web_demo.mp4](images/web_demo.mp4)
 
 > 第3回ツクリカタログ（お題：Arduino UNO Q）応募作品です。
-> 紹介動画（X）：<!-- Xの投稿URLをここに -->
+> 紹介動画（X）：<!-- [Xの投稿URLをここに](https://x.com/leonstail/status/2127358874571489655?a=OTpbLhUaeIoKnOWfPDo&s=20) -->
 
 ---
 
