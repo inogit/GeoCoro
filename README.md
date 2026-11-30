@@ -14,14 +14,16 @@
 |---|---|---|
 | ![](images/geocoro_green.jpg) | ![](images/geocoro_red.jpg) | ![](images/geocoro_blue.jpg) |
 
+
+
+https://github.com/user-attachments/assets/669b904e-3ae6-45f7-aaef-10c0a941117e
+
+
 **ボードで気づき、ブラウザで調べる。** 地震が届くとLEDが赤く光ります。ケースのQRコードをスマホで読むと、ボードが持っている過去24時間の地震の一覧と詳細が開きます。
 
 <img src="images/web.jpg" width="480" alt="Web画面">
 
-Web画面の動き：[images/web_demo.mp4](images/web_demo.mp4)
-
-> 第3回ツクリカタログ（お題：Arduino UNO Q）応募作品です。
-> 紹介動画（X）：<!-- [Xの投稿URLをここに](https://x.com/leonstail/status/2127358874571489655?a=OTpbLhUaeIoKnOWfPDo&s=20) -->
+https://github.com/user-attachments/assets/0e2787f2-cf13-43ed-a7be-251de74c126c
 
 ---
 
